@@ -174,8 +174,6 @@ You can search by **name, IP address, room or building**, and filter by:
   offered, so these two do not appear at all until you have placed screens in
   more than one building. Choose a campus first and the **Building** filter
   lists only that campus's buildings.
-- **Support type** — who the University's room record says looks after the
-  screen's room. **Not recorded** finds screens in rooms with none set.
 - **Room** — **In a room**, **In a building, no room**, **No location set** or
   **In an inactive room**. The second is screens in somewhere uncatalogued, such
   as a foyer; the third is your commissioning backlog; the fourth is screens

@@ -625,45 +625,6 @@ class EstateBuildingFilter(EstateRelatedFilter):
             self.campus is not None and bool(self.lookup_choices))
 
 
-class SupportTypeFilter(admin.SimpleListFilter):
-    """Who looks after the screen's room, by the estate directory's support type.
-
-    Only values on screens the reader can see are offered, for the reason the
-    estate filters above are scoped: the datastore's own list covers every room
-    in the university. A room with no support type is common — over a third of
-    the estate — so it gets its own option rather than vanishing.
-    """
-
-    title = "support type"
-    parameter_name = "support"
-    #: Not a value the datastore could send for a support type, which is a
-    #: department or service name.
-    NOT_RECORDED = "_none"
-
-    def lookups(self, request, model_admin):
-        used = set(
-            scope_screens(Screen.objects.all(), request)
-            .filter(room__isnull=False)
-            .order_by().values_list('room__support_type', flat=True).distinct())
-        choices = [(value, value) for value in sorted(used - {''}, key=str.casefold)]
-        if choices and '' in used:
-            choices.append((self.NOT_RECORDED, "Not recorded"))
-        return choices
-
-    def has_output(self):
-        # Selected means applied, even with nothing on offer — the trap
-        # EstateRelatedFilter.has_output describes.
-        return super().has_output() or self.value() is not None
-
-    def queryset(self, request, queryset):
-        value = self.value()
-        if value is None:
-            return queryset
-        if value == self.NOT_RECORDED:
-            return queryset.filter(room__isnull=False, room__support_type='')
-        return queryset.filter(room__support_type=value)
-
-
 class RoomAssignedFilter(admin.SimpleListFilter):
     """"Which screens still have no location" — the commissioning backlog.
 
@@ -731,7 +692,6 @@ class ScreenAdmin(TeamScopedAdminMixin, ModelAdmin):
         # Campus before building: the building filter narrows to the campus.
         ('building__campus', EstateCampusFilter),
         ('building', EstateBuildingFilter),
-        SupportTypeFilter,
         RoomAssignedFilter,
     )
     # Room and building separately: a screen can have a building and no room.

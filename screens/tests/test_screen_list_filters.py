@@ -473,55 +473,6 @@ class EstateFilterTests(TestCase):
         self.assertIn(f"building__id__exact={self.appleton.pk}",
                       self._choice_query(resp, "campus", "All"))
 
-    # --- support type -------------------------------------------------------
-
-    def _set_support(self):
-        Room.objects.filter(pk=self.lt2.pk).update(support_type="Central")
-        Room.objects.filter(pk=self.g07.pk).update(support_type="CMVM")
-        # lt_a keeps the default: no support type recorded.
-
-    def test_the_support_filter_offers_your_screens_support_types(self):
-        self._set_support()
-        resp = self._changelist()
-        self.assertContains(resp, "By support type")
-        choices = self._filter_choices(resp, "support type")
-        self.assertOffered(choices, "Central")
-        self.assertOffered(choices, "Not recorded")
-
-    def test_the_support_filter_omits_a_type_only_another_team_uses(self):
-        self._set_support()
-        self.assertNotOffered(
-            self._filter_choices(self._changelist(), "support type"), "CMVM")
-
-    def test_filtering_by_support_type(self):
-        self._set_support()
-        resp = self._changelist(support="Central")
-        self.assertEqual({s.name for s in self._rows(resp)}, {"screenAppleton"})
-
-    def test_filtering_by_no_support_type_excludes_screens_with_no_room(self):
-        self._set_support()
-        resp = self._changelist(support="_none")
-        self.assertEqual({s.name for s in self._rows(resp)}, {"screenJcmb"})
-
-    def test_another_teams_support_type_yields_nothing(self):
-        self._set_support()
-        self.assertEqual(list(self._rows(self._changelist(support="CMVM"))), [])
-
-    def test_the_support_filter_is_hidden_with_no_support_types_recorded(self):
-        self.assertNotContains(self._changelist(), "By support type")
-
-    def test_a_selected_support_type_still_filters_when_none_is_on_offer(self):
-        """The has_output() trap again: hidden must not mean ignored."""
-        resp = self._changelist(support="Central")
-        self.assertEqual(list(self._rows(resp)), [])
-
-    def test_the_support_filter_composes_with_the_campus_filter(self):
-        self._set_support()
-        Room.objects.filter(pk=self.lt_a.pk).update(support_type="Central")
-        resp = self._changelist(
-            support="Central", building__campus__id__exact=str(self.kb.pk))
-        self.assertEqual({s.name for s in self._rows(resp)}, {"screenJcmb"})
-
     # --- columns ------------------------------------------------------------
 
     def test_the_building_and_room_reach_the_changelist(self):
