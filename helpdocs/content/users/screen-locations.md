@@ -99,16 +99,13 @@ box is always required for you.
 
 ## Filtering the screen list
 
-Once screens have buildings, the **Screens** list gains three more filters:
+Once screens have buildings, the **Screens** list gains two more filters:
 
 - **Campus**
 - **Building** — once you choose a campus, this lists only that campus's
   buildings. Switching to another campus clears a building that is not on it,
   so you never end up with an empty list from a building and campus that
   cannot both match.
-- **Support type** — who the University's room record says looks after the
-  room. **Not recorded** finds screens in rooms with no support type set, which
-  is common; a screen with no room at all is not included.
 
 Like the **Schedule** filter, they only offer values that are actually in use by
 screens you can see, so an option here always returns something. Two consequences
@@ -117,8 +114,7 @@ worth knowing:
 - A building where none of your screens sits is not offered. That is not a fault.
 - Until you have placed at least two screens in different buildings, the
   campus and building filters do not appear at all — there is nothing yet to
-  choose between. The support type filter appears once any of your screens is in
-  a room with a support type.
+  choose between.
 
 There is also a **Room** filter with four options:
 
