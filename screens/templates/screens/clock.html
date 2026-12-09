@@ -1,0 +1,152 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Clock</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --edgel-brand: #041e42;
+            --edgel-accent: #d50032;
+            --edgel-font-sans-serif: "Source Sans Pro", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body { height: 100%; margin: 0; overflow: hidden; }
+        body {
+            background-color: var(--edgel-brand);
+            color: #ffffff;
+            font-family: var(--edgel-font-sans-serif);
+            /* Every size below is in vmin so the layout keeps its proportions
+               on a landscape screen, a portrait one, or a small preview. */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4vmin;
+            text-align: center;
+            cursor: none;
+        }
+
+        .logo {
+            width: 44vmin;
+            height: auto;
+            margin-bottom: 4vmin;
+        }
+        .time {
+            font-size: 27vmin;
+            font-weight: 300;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.01em;
+        }
+        .rule {
+            width: 44vmin;
+            height: 0.8vmin;
+            border: 0;
+            margin: 2vmin 0;
+            background-color: var(--edgel-accent);
+        }
+        .weekday {
+            font-size: 6.5vmin;
+            font-weight: 400;
+            line-height: 1.1;
+        }
+        .date {
+            font-size: 7vmin;
+            font-weight: 700;
+            line-height: 1.1;
+        }
+    </style>
+</head>
+<body>
+    <img class="logo" src="{% static 'screens/images/uoe-logo.png' %}" alt="The University of Edinburgh">
+    <time class="time" id="time">--:--:--</time>
+    <hr class="rule">
+    <div class="weekday" id="weekday">&nbsp;</div>
+    <div class="date" id="date">&nbsp;</div>
+
+    <script>
+        (function () {
+            // Signage devices often run with a drifting clock or the wrong
+            // zone, so the time shown is the server's: the offset between its
+            // clock and ours is taken at load, and the zone is the server's
+            // TIME_ZONE rather than the device's.
+            var SERVER_NOW_MS = {{ server_now_ms }};
+            var TIME_ZONE = "{{ time_zone|escapejs }}";
+            var offsetMs = SERVER_NOW_MS - Date.now();
+
+            var timeEl = document.getElementById("time");
+            var weekdayEl = document.getElementById("weekday");
+            var dateEl = document.getElementById("date");
+
+            function pad(n) { return n < 10 ? "0" + n : String(n); }
+
+            // Pull the wall-clock fields for TIME_ZONE out of Intl. Older
+            // player browsers without time-zone support fall back to the
+            // device's own zone, which is still right for a correctly set box.
+            var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+            var MONTHS = ["January", "February", "March", "April", "May", "June", "July",
+                          "August", "September", "October", "November", "December"];
+            var fmt = null;
+            try {
+                fmt = new Intl.DateTimeFormat("en-GB", {
+                    timeZone: TIME_ZONE, hourCycle: "h23",
+                    year: "numeric", month: "numeric", day: "numeric",
+                    hour: "numeric", minute: "numeric", second: "numeric",
+                    weekday: "long"
+                });
+                if (!fmt.formatToParts) { fmt = null; }
+            } catch (e) {
+                fmt = null;
+            }
+
+            function wallClock(d) {
+                if (!fmt) {
+                    return {
+                        year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(),
+                        hour: d.getHours(), minute: d.getMinutes(), second: d.getSeconds(),
+                        weekday: DAYS[d.getDay()]
+                    };
+                }
+                var out = {};
+                fmt.formatToParts(d).forEach(function (p) {
+                    if (p.type !== "literal") {
+                        out[p.type] = p.type === "weekday" ? p.value : parseInt(p.value, 10);
+                    }
+                });
+                return out;
+            }
+
+            function render() {
+                var now = new Date(Date.now() + offsetMs);
+                var c = wallClock(now);
+                timeEl.textContent = pad(c.hour) + ":" + pad(c.minute) + ":" + pad(c.second);
+                timeEl.setAttribute("datetime", now.toISOString());
+                weekdayEl.textContent = c.weekday;
+                dateEl.textContent = c.day + " " + MONTHS[c.month - 1] + " " + c.year;
+                // Wake just after the next whole second so the seconds flip
+                // together rather than drifting through each one.
+                var ms = (Date.now() + offsetMs) % 1000;
+                setTimeout(render, 1000 - ms + 20);
+            }
+            render();
+
+            // Re-anchor to the server once a day by reloading the page, but
+            // only after checking the server answers: a reload into an error
+            // page would leave the screen stuck on it.
+            setInterval(function () {
+                var xhr = new XMLHttpRequest();
+                xhr.open("HEAD", location.href, true);
+                xhr.onload = function () {
+                    if (xhr.status >= 200 && xhr.status < 300) { location.reload(); }
+                };
+                xhr.send();
+            }, 24 * 60 * 60 * 1000);
+        })();
+    </script>
+</body>
+</html>

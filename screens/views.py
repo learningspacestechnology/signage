@@ -75,6 +75,20 @@ def view_unconfigured(request):
     }, status=404)
 
 
+def view_clock(request):
+    """A full-screen clock for a display to show as-is.
+
+    Access is the IP gate's alone: `/clock` is not on any of the middleware's
+    allow lists, so it is reachable from a registered device or a staff
+    session and nothing else. The page is anchored to the server's clock and
+    zone rather than the device's, which on signage hardware is often wrong.
+    """
+    return render(request, 'screens/clock.html', {
+        'server_now_ms': int(timezone.now().timestamp() * 1000),
+        'time_zone': settings.TIME_ZONE,
+    })
+
+
 _UNCONFIGURED_PAYLOAD = {
     "playlist": [{"src": "/api/unconfigured", "type": models.Source.IFRAME, "duration": 3600}],
     "interspersed": dict(NO_INTERSPERSED),
