@@ -160,6 +160,28 @@ rather than waiting for the next calendar pull.
 Add `?compact=1` to a Standard room screen's address to force the compact layout
 on old hardware. The Screen and Tablet layouts have no compact variant.
 
+## Clock
+
+| Endpoint | Returns |
+|---|---|
+| `/clock` | A full-screen University-branded clock: time with seconds, weekday and date |
+
+A page to point a display at directly when all it needs to show is the time.
+It has no screen, schedule or playlist behind it, and it doesn't poll the
+heartbeat, so a device showing only the clock never reports as **Online** — see
+[The heartbeat](#the-heartbeat).
+
+It is open to the same callers as every other endpoint here: a device whose
+address is registered on a screen or on a room, building or group, or a
+signed-in staff session.
+
+The time shown is the server's, in {{ config.TIME_ZONE }}, not the device's.
+Display hardware is often left with a drifting clock or the wrong time zone, so
+the page measures the difference from the server when it loads and corrects for
+it. It reloads itself once a day to measure again, and only after checking the
+server is answering, so a network outage leaves the clock running rather than
+an error page.
+
 ## Media
 
 Uploaded files are served through the application rather than straight off disk,
